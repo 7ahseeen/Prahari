@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Conda
+*.conda
+*.pkl
+*.h5
+
+# Data files (prevent large files)
+data/
+*.fasta
+*.fna
+*.gb
+*.gff
+*.csv
+*.tsv
+*.xlsx
+
+# Reports
+reports/
+*.png
+*.html
+*.pdf
+
+# Config with secrets
+configs/.env
+configs/*.key
+configs/*.pem
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
