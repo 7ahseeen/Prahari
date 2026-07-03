@@ -154,5 +154,3 @@ if __name__ == '__main__':
     #   dummy
     ref = "ATCGATCGATCG" * 100
     sample = "ATCGATCGATCG" * 99 + "AAAA"  # Some mutations
-
-    analyzer = MutationAnalyzer('dummy.fasta')
