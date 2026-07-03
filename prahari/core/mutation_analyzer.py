@@ -39,7 +39,7 @@ class MutationAnalyzer:
         self.annotation = self.load_annotation(annotation_path) if annotation_path else  {}
         logger.info(f'Loaded ref: {len(self.reference)} bases')
 
-    def load_reference():
+    def load_reference(self, path: str) -> Dict:
         '''
             Load ref from FASTA
         '''
