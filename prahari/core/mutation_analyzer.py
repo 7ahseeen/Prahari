@@ -45,7 +45,7 @@ class MutationAnalyzer:
         '''
 
         for rec in SeqIO.parse(path, 'fasta'):
-            return str(record.seq).upper()
+            return str(rec.seq).upper()
         
         raise ValueError(f'No sequences found in {path}')
     
