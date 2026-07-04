@@ -105,7 +105,7 @@ class PhyloTree:
         for group_key, samples in grouped.items():
             #   internal node for each group
             g_node = PhyloNode(
-                name=f'CLUSTER_{group_key}'
+                name=f'CLUSTER_{group_key}',
                 distance = group_key * 0.1    #     Simplified dist
             )
 
@@ -114,9 +114,9 @@ class PhyloTree:
             #   add samples as leaves
             for sid in samples:
                 leaf = PhyloNode(
-                    name = sid
-                    sequence = sequences[sid]
-                    mutations = list(profiles[sid])
+                    name = sid,
+                    sequence = sequences[sid],
+                    mutations = list(profiles[sid]),
                     distance = 0.5  #   leaf dist
                 )
 
@@ -151,7 +151,7 @@ class PhyloTree:
                 expanding.append(
                     {
                         'clade'             : node.name,
-                        size                : total_samples,
+                        'size'                : total_samples,
                         'is_leaf'           : node.is_leaf(),
                         'expansion_score'   : total_samples * 0.5   #   Placeholder
                     }
