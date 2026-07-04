@@ -146,7 +146,21 @@ class PhyloTree:
             #   cnt samples in subtree
             total_samples = PhyloTree.count_samples(node)
 
-            #   TODO
+            #   simple logic:   > 3 samples in cluster == expanding
+            if total_samples > 3 and not node.is_leaf():
+                expanding.append(
+                    {
+                        'clade'             : node.name,
+                        size                : total_samples,
+                        'is_leaf'           : node.is_leaf(),
+                        'expansion_score'   : total_samples * 0.5   #   Placeholder
+                    }
+                )
+
+            #   add children to queue
+            queue.extend(node.children)
+
+        return sorted(expanding, key=lambda x: x['expansion_score'], reverse=True)
 
     def count_samples(node: PhyloNode) -> int:
         '''
@@ -157,3 +171,25 @@ class PhyloTree:
             return 1
         
         return sum(PhyloTree.count_samples(child) for child in node.children)
+
+    def find_mrca(node1: PhyloNode, node2: PhyloNode) -> Optional [str]:
+        '''
+            Find most recent common ancestor of 2 nodes
+
+            Returns:
+                name of MRCA node, none if not found
+        '''
+
+        #   Get lineages
+        lineage1 = set(node1.get_lineage())
+
+        #   Traverse node2 till a common ancestor
+
+        current = node2
+        while current:
+            if current.name in lineage1:
+                return current.name
+            
+            current = current.parent
+
+        return None
