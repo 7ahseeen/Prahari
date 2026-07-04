@@ -14,7 +14,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn
 #   Customs
 from ..core.mutation_analyzer import MutationAnalyzer
 from ..dsa.phylogenetic_tree import PhyloTree
-from ..dsa.mutation_graph import MutationGraph, visualize_graph
+from ..dsa.mutation_graph import MutationGraph
 
 
 app = typer.Typer(
@@ -111,4 +111,68 @@ def analyze(
 
     console.print(f'Built graph with {stats["nodes"]} nodes, {stats["edges"]} edges', style='green')
 
-    
+    #5  Generate reports
+    output_path = Path(output)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    # save mutation freq
+    with open(output_path / 'frequenceis.json', 'w') as f:
+        json.dump(frequenceis, f, indent=2)
+
+    # sae graph stats
+    with open(output_path / 'graph_stats.json', 'w') as f:
+        json.dump(stats, f, indent=2)
+
+    # save hub info
+    with open(output_path / 'hubs.json', 'w') as f:
+        json.dump(hubs, f, indent=2)
+
+    # visualize graph
+    MutationGraph.visualize_graph(graph, str(output_path / 'mutations_network.png'))
+
+    #6  Display summary
+    console.print('\n[bold]MUTATION SUMMARY[/bold]')
+
+    table = Table(show_header=True, header_style='bold magenta')
+    table.add_column('Position', style='cyan')
+    table.add_column('Mutation', style='yellow')
+    table.add_column('Frequency', style='green')
+
+    for i, (mut, freq) in enumerate(list(frequenceis.items()))[:10]:
+        table.add_row(
+            mut.split('->')[0],
+            mut,
+            f'{freq} / {len(sequences)} ({(freq / len)(sequences) * 100 :.lf}%)'
+        )
+
+    console.print(table)
+
+    #7  DSA Analysis summary
+    console.print('\n[bold] DNA ANALYSIS RESULTS[/bold]')
+    console.print(f'[cyan]Tree Analysis:[/cyan] {len(clades)} clades detected')
+    console.print(f'[cyan]Graph Analysis:[/cyan] {stats["nodes"]} nodes, {stats["edges"]} edges.')
+    console.print(f'[cyan]Community Detection:[/cyan] {len(communities)} communities found.')
+
+    if hubs:
+        console.print('\n[bold yellow] Top Mutation Hubs:[/bold yellow]')
+
+        for hub in hubs:
+            console.print(f'hub["sample"] : {hub["degree"]} connections')
+
+    console.print(f'\n[bold green] Analysis complete! [/bold green]')
+    console.print(f'Reports saved to: {output_path}')
+
+@app.command()
+def version():
+    '''
+        Show version info
+    '''
+
+    console.print('[bold] Prahari v0.1.0[/bold]')
+    console.print('Genomic Surveillance for Dengue and Zika')
+
+def main():
+    app()
+
+if __name__ == "__main__":
+    main()
