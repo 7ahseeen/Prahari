@@ -7,6 +7,8 @@ import logging
 
 logger = logging.getLogger.__name__
 
+
+@dataclass
 class PhyloNode:
     '''
         Node in phylogenetic tree
@@ -46,9 +48,112 @@ class PhyloNode:
             Chevk if it is a leaf, i.e, has no child
         '''
 
-        return len(self.children) == 
+        return len(self.children) == 0
     
 class PhyloTree:
     '''
         Build and analyze the tree
     '''
+
+    def build_tree(
+            sequences: Dict[str,str],
+            reference: str,
+            max_samples: int = 50
+    ) -> PhyloNode:
+        '''
+            Build a simple phylogenetic tree using mutation-based distance
+            This is a simplified UPGMA-like approach
+        '''
+
+        #   Limit samples for performance
+        sample_ids = list(sequences.keys())[:max_samples]
+
+        #   calc mutation profiles
+        profiles = []
+        for sid in sample_ids:
+            seq = sequences[sid].upper()
+
+            muts = []
+
+            for i, (ref_char, seq_char) in enumerate(zip(reference, seq)):
+                if ref_char != seq_char:
+                    muts.append(f'{i}{ref_char}->{seq_char}')
+
+                profiles[sid] = set(muts)
+
+        #   create root
+        root = PhyloNode(name='REFERENCE')
+
+        #   Simple clustering: group by shared mutations
+        #   distance matrix + UPGMA not used -> KEEPING FOR LATER
+
+        #   Group samples by mutation count similarity
+        grouped = {}
+
+        for sid, muts in profiles.items():
+                #   mut. count as simplified distance metric
+                #   Jaccard similary in next version
+
+                key = len(muts) // 5 * 5
+
+                if key not in grouped:
+                    grouped[key] = []
+                    
+                grouped[key].append(sid)
+
+        #   build tree
+        for group_key, samples in grouped.items():
+            #   internal node for each group
+            g_node = PhyloNode(
+                name=f'CLUSTER_{group_key}'
+                distance = group_key * 0.1    #     Simplified dist
+            )
+
+            root.add_child(g_node)
+
+            #   add samples as leaves
+            for sid in samples:
+                leaf = PhyloNode(
+                    name = sid
+                    sequence = sequences[sid]
+                    mutations = list(profiles[sid])
+                    distance = 0.5  #   leaf dist
+                )
+
+                g_node.add_child(leaf)    
+
+
+        logger.info(f'Built tree with {len(root.children)} clusters')
+        return root
+    
+    def find_expanding_clades(
+        root: PhyloNode,
+        time_window_days: int = 90
+    ) -> List[Dict]:
+        '''
+            BFS traversal for finding clades with many recent samples
+
+            Returns:
+                List of dicts with clade info
+        '''
+
+        expanding = []
+        queue = deque(root)
+
+        while queue:
+            node = queue.popleft()
+
+            #   cnt samples in subtree
+            total_samples = PhyloTree.count_samples(node)
+
+            #   TODO
+
+    def count_samples(node: PhyloNode) -> int:
+        '''
+            Count leaf nodes in subtree
+        '''
+
+        if node.is_leaf():
+            return 1
+        
+        return sum(PhyloTree.count_samples(child) for child in node.children)
