@@ -78,3 +78,37 @@ def analyze(
         progress.update(task, completed=len(sequences))
 
     console.print(f'Found\t: {len(frequenceis)} unique mutations', style='green')
+
+    #3  Build Phylo tree
+    with Progress(console=console) as progress:
+        task = progress.add_task('Building phylogenetic tree...', total=None)
+        root = PhyloTree.build_tree(
+            sequences,
+            analyzer.reference,
+            max_samples=max_samples
+        )
+
+        clades = PhyloTree.find_expanding_clades(root)
+        progress.update(task, completed=True)
+
+    console.print(f'Found\t: {lenI(clades)} potential clades', style='green')
+
+    #4  Build mutation graph
+    with Progress(console=console) as progress:
+        task = progress.add_task('Building mutation graph...', total=None)
+
+        graph = MutationGraph()
+
+        for sample_idk, mutations in results.items():
+            graph.add_sample(sample_id, mutations)
+        graph.build_edges(threshold=2)
+
+        hubs = graph.find_hubs(top_n=5)
+        communities = graph.find_communities()
+        stats = graph.get_statistics()
+
+        progress.update(task, completed=True)
+
+    console.print(f'Built graph with {stats["nodes"]} nodes, {stats["edges"]} edges', style='green')
+
+    
