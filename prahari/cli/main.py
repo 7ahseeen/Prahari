@@ -6,6 +6,7 @@ from typing import Optional
 import logging
 import json
 import yaml
+from Bio import SeqIO
 
 from rich.console import Console
 from rich.table import Table
@@ -23,13 +24,13 @@ app = typer.Typer(
     add_completion=False
 )
 
-console = Console
+console = Console()
 logger = logging.getLogger(__name__)
 
 @app.command()
 def analyze(
     data_dir    :   Path = typer.Argument(..., help='Directory with FASTA files'),
-    reference   :   Path = typer.Option(..., 'Reference genome FASTA file'),
+    reference   :   Path = typer.Option(..., help='[bold green] Prahari - Reference genome FASTA file'),
     annotation  :   Optional[Path] = typer.Option(None, help='GFF annotation file'),
     pathogen    :   str = typer.Option('dengue', help='Pathogen type: Dengue | Zika' ),
     max_samples :   int =  typer.Option(50, help='max samples to process'),
@@ -42,7 +43,7 @@ def analyze(
             prahari analyze data/ --reference ref.fasta
     '''
 
-    console.print('[bold green Prahari - Genomic Surveillance Tool [/bold green]')
+    console.print('[bold green] Prahari - Genomic Surveillance Tool [/bold green]')
     console.print(f'Pathogen\t: {pathogen}', style='cyan')
     console.print(f'Data directory\t: {data_dir}', style='cyan')
 
@@ -55,12 +56,30 @@ def analyze(
         task = progress.add_task('Loading sequences...', total=None)
 
         sequences = {}
-        for fasta_path in Path(data_dir).glob('*.fasta'):
-            for record in SeqIO.parse(fasta_path, 'fasta'):
-                if len(sequences) == max_samples:
-                    break
 
+        #   Check if data_dir exists and is a directory
+        data_path = Path(data_dir)
+        if not data_path.exists():
+            console.print(f'[red]Error: Directory {data_dir} does not exist![/red]')
+            raise typer.Exit(1)
+        
+        #   Recursively find all .fasta and .fa files
+        fasta_files = list(data_path.rglob('*.fasta')) + list(data_path.rglob('*.fa'))
+        
+        if not fasta_files:
+            console.print(f'[red]Error: No .fasta or .fa files found in {data_dir}![/red]')
+            console.print(f'[yellow]Searching in: {data_path.absolute()}[/yellow]')
+            raise typer.Exit(1)
+        
+        console.print(f'[cyan]Found {len(fasta_files)} FASTA files[/cyan]')
+    
+        for fasta_path in fasta_files:
+            for record in SeqIO.parse(fasta_path, 'fasta'):
+                if len(sequences) >= max_samples:
+                    break
                 sequences[record.id] = str(record.seq)
+            if len(sequences) >= max_samples:
+                break
 
         progress.update(task, completed=True)
 
@@ -73,11 +92,11 @@ def analyze(
 
         analyzer = MutationAnalyzer(str(reference), str(annotation) if annotation else None)
         results = analyzer.analyze_batch(sequences)
-        frequenceis = analyzer.get_mutation_frequencies(results)
+        frequencies = analyzer.get_mutation_frequencies(results)
 
         progress.update(task, completed=len(sequences))
 
-    console.print(f'Found\t: {len(frequenceis)} unique mutations', style='green')
+    console.print(f'Found\t: {len(frequencies)} unique mutations', style='green')
 
     #3  Build Phylo tree
     with Progress(console=console) as progress:
@@ -91,7 +110,7 @@ def analyze(
         clades = PhyloTree.find_expanding_clades(root)
         progress.update(task, completed=True)
 
-    console.print(f'Found\t: {lenI(clades)} potential clades', style='green')
+    console.print(f'Found\t: {len(clades)} potential clades', style='green')
 
     #4  Build mutation graph
     with Progress(console=console) as progress:
@@ -99,7 +118,7 @@ def analyze(
 
         graph = MutationGraph()
 
-        for sample_idk, mutations in results.items():
+        for sample_id, mutations in results.items():
             graph.add_sample(sample_id, mutations)
         graph.build_edges(threshold=2)
 
@@ -117,7 +136,7 @@ def analyze(
 
     # save mutation freq
     with open(output_path / 'frequenceis.json', 'w') as f:
-        json.dump(frequenceis, f, indent=2)
+        json.dump(frequencies, f, indent=2)
 
     # sae graph stats
     with open(output_path / 'graph_stats.json', 'w') as f:
@@ -138,11 +157,11 @@ def analyze(
     table.add_column('Mutation', style='yellow')
     table.add_column('Frequency', style='green')
 
-    for i, (mut, freq) in enumerate(list(frequenceis.items()))[:10]:
+    for i, (mut, freq) in list(enumerate(frequencies.items()))[:10]:
         table.add_row(
             mut.split('->')[0],
             mut,
-            f'{freq} / {len(sequences)} ({(freq / len)(sequences) * 100 :.lf}%)'
+            f'{freq} / {len(sequences)} ({freq / len(sequences) * 100 :.1f}%)'
         )
 
     console.print(table)
@@ -157,7 +176,7 @@ def analyze(
         console.print('\n[bold yellow] Top Mutation Hubs:[/bold yellow]')
 
         for hub in hubs:
-            console.print(f'hub["sample"] : {hub["degree"]} connections')
+            console.print(f'{hub["sample"]} : {hub["degree"]} connections')
 
     console.print(f'\n[bold green] Analysis complete! [/bold green]')
     console.print(f'Reports saved to: {output_path}')

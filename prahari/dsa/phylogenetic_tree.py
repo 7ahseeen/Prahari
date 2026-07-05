@@ -5,7 +5,7 @@ from typing import List, Optional, Dict, Set
 from collections import deque
 import logging
 
-logger = logging.getLogger.__name__
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -55,6 +55,7 @@ class PhyloTree:
         Build and analyze the tree
     '''
 
+    @staticmethod
     def build_tree(
             sequences: Dict[str,str],
             reference: str,
@@ -69,7 +70,7 @@ class PhyloTree:
         sample_ids = list(sequences.keys())[:max_samples]
 
         #   calc mutation profiles
-        profiles = []
+        profiles = {}
         for sid in sample_ids:
             seq = sequences[sid].upper()
 
@@ -126,6 +127,7 @@ class PhyloTree:
         logger.info(f'Built tree with {len(root.children)} clusters')
         return root
     
+    @staticmethod
     def find_expanding_clades(
         root: PhyloNode,
         time_window_days: int = 90
@@ -138,7 +140,7 @@ class PhyloTree:
         '''
 
         expanding = []
-        queue = deque(root)
+        queue = deque([root])
 
         while queue:
             node = queue.popleft()
@@ -162,6 +164,7 @@ class PhyloTree:
 
         return sorted(expanding, key=lambda x: x['expansion_score'], reverse=True)
 
+    @staticmethod
     def count_samples(node: PhyloNode) -> int:
         '''
             Count leaf nodes in subtree
@@ -172,6 +175,7 @@ class PhyloTree:
         
         return sum(PhyloTree.count_samples(child) for child in node.children)
 
+    @staticmethod
     def find_mrca(node1: PhyloNode, node2: PhyloNode) -> Optional [str]:
         '''
             Find most recent common ancestor of 2 nodes

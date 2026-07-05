@@ -36,6 +36,11 @@ class MutationGraph:
         #   Store mutations as node attribute
         self.graph.add_node(sample_id, mutations= set(mutation_keys), label = sample_id)
 
+        logger.info(f'Added sample {sample_id} with {len(mutation_keys)} mutations')
+        
+        if len(mutation_keys) > 0:
+            logger.debug(f'  Mutations: {mutation_keys[:5]}...')
+
 
     def build_edges(self, threshold: int = 2):
         '''
@@ -47,13 +52,19 @@ class MutationGraph:
 
         nodes = list(self.graph.nodes(data=True))
 
+        logger.info(f'Building edges for {len(nodes)} nodes with threshold {threshold}')
+                    
+        if len(nodes) < 2:
+            logger.warning('Not enough nodes to build edges')
+            return
+
         for i in range(len(nodes)):
             id1, data1 = nodes[i]
-            muts1 = data1['mutations']
+            muts1 = data1.get('mutations', set())
 
             for j in range(i+1, len(nodes)):
                 id2, data2 = nodes[j]
-                muts2 = data2['mutations']
+                muts2 = data2.get('mutations', set())
 
                 #   Find shared mutations
 
@@ -162,13 +173,18 @@ class MutationGraph:
         '''
             Get graph stats
         '''
-
-        return{
-            'nodes'             :   self.graph.number_of_nodes(),
-            'edges'             :   self.graph.number_of_edges(),
-            'density'           :   nx.density(self.graph),
-            'components'        :   nx.number_connected_components(self.graph),
-            'avg_clustering'    :   nx.average_clustering(self.graph)
+        # Calculate average clustering safely
+        try:
+            avg_clustering = nx.average_clustering(self.graph)
+        except ZeroDivisionError:
+            avg_clustering = 0.0
+        
+        return {
+            'nodes': self.graph.number_of_nodes(),
+            'edges': self.graph.number_of_edges(),
+            'density': nx.density(self.graph),
+            'components': nx.number_connected_components(self.graph),
+            'avg_clustering': avg_clustering
         }
 
     @staticmethod

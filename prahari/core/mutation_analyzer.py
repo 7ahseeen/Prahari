@@ -23,7 +23,7 @@ class Mutation:
     alt_base: str
     gene: str = "intergenic"
 
-    is_synonym: bool = False
+    is_synonymous: bool = False
 
     def __str__(self):
         return f"{self.position}{self.ref_base} -> {self.alt_base}({self.gene})"
@@ -39,7 +39,7 @@ class MutationAnalyzer:
         self.annotation = self.load_annotation(annotation_path) if annotation_path else  {}
         logger.info(f'Loaded ref: {len(self.reference)} bases')
 
-    def load_reference(self, path: str) -> Dict:
+    def load_reference(self, path: str) -> str:
         '''
             Load ref from FASTA
         '''
@@ -99,7 +99,7 @@ class MutationAnalyzer:
         min_len =min(len(self.reference), len(sample_seq))
 
         for i in range(min_len):
-            if sample_seq != self.reference[i]:
+            if sample_seq[i] != self.reference[i]:
                 gene = self.get_gene_at_position(i)
                 mutation = Mutation(
                     position=i,
